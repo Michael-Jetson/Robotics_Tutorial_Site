@@ -22,7 +22,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: 取书的最新版
         run: git clone --depth 1 https://github.com/Michael-Jetson/Robotics_Tutorial.git .source/Robotics_Tutorial
@@ -42,7 +42,7 @@ jobs:
             fi
           fi
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         if: steps.check.outputs.skip != 'true'
         with:
           node-version: 24
