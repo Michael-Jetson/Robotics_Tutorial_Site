@@ -1,0 +1,114 @@
+---
+// 页头右侧的仓库卡片：GitHub 图标 + “用户名/仓库名” + star 与 fork 数，指向书的仓库。
+// 数字在编译时取一次（每次编译只请求一次），浏览器里再每小时最多刷新一次（存在 localStorage）。
+import { Icon } from '@astrojs/starlight/components';
+
+const REPO = 'Michael-Jetson/Robotics_Tutorial';
+
+type Counts = { stars: number; forks: number } | null;
+let cached: Promise<Counts> | undefined;
+function buildTimeCounts(): Promise<Counts> {
+	cached ??= fetch(`https://api.github.com/repos/${REPO}`, {
+		headers: {
+			Accept: 'application/vnd.github+json',
+			...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}),
+		},
+	})
+		.then((r) => (r.ok ? r.json() : null))
+		.then((d) => (d ? { stars: d.stargazers_count, forks: d.forks_count } : null))
+		.catch(() => null);
+	return cached;
+}
+const counts = await buildTimeCounts();
+const fmt = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n));
+---
+
+<a class="rt-repo" href={`https://github.com/${REPO}`} data-repo={REPO} aria-label={`GitHub 仓库 ${REPO}`}>
+	<Icon name="github" size="1.5em" />
+	<span class="text">
+		<span class="name">{REPO}</span>
+		<span class="stats">
+			<span title="Star 数">
+				<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"></path></svg>
+				<span data-stars>{counts ? fmt(counts.stars) : '—'}</span>
+			</span>
+			<span title="Fork 数">
+				<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M5 5.372v.878c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.878a2.25 2.25 0 1 1 1.5 0v.878a2.25 2.25 0 0 1-2.25 2.25h-1.5v2.128a2.251 2.251 0 1 1-1.5 0V8.5h-1.5A2.25 2.25 0 0 1 3.5 6.25v-.878a2.25 2.25 0 1 1 1.5 0ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Zm6.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-3 8.75a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z"></path></svg>
+				<span data-forks>{counts ? fmt(counts.forks) : '—'}</span>
+			</span>
+		</span>
+	</span>
+</a>
+
+<script>
+	const KEY = 'rt-repo-counts';
+	const fmt = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n));
+	function paint(c: { stars: number; forks: number }) {
+		document.querySelectorAll('[data-stars]').forEach((e) => (e.textContent = fmt(c.stars)));
+		document.querySelectorAll('[data-forks]').forEach((e) => (e.textContent = fmt(c.forks)));
+	}
+	const repo = document.querySelector<HTMLElement>('.rt-repo')?.dataset.repo;
+	if (repo) {
+		let saved: { t: number; stars: number; forks: number } | null = null;
+		try {
+			saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+		} catch {}
+		if (saved) paint(saved);
+		if (!saved || Date.now() - saved.t > 3600_000) {
+			fetch(`https://api.github.com/repos/${repo}`)
+				.then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+				.then((d) => {
+					const c = { t: Date.now(), stars: d.stargazers_count, forks: d.forks_count };
+					paint(c);
+					try {
+						localStorage.setItem(KEY, JSON.stringify(c));
+					} catch {}
+				})
+				.catch(() => {});
+		}
+	}
+</script>
+
+<style>
+	.rt-repo {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.2rem 0.4rem;
+		border-radius: 0.375rem;
+		color: var(--sl-color-gray-2);
+		text-decoration: none;
+		line-height: 1.2;
+	}
+	.rt-repo:hover {
+		color: var(--sl-color-white);
+		background: var(--sl-color-gray-6);
+	}
+	.text {
+		display: flex;
+		flex-direction: column;
+		gap: 0.1rem;
+	}
+	.name {
+		font-size: var(--sl-text-xs);
+		font-weight: 500;
+		white-space: nowrap;
+	}
+	.stats {
+		display: flex;
+		gap: 0.7rem;
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-gray-3);
+	}
+	.stats > span {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.2rem;
+	}
+	/* 页头放不下时只留图标和数字 */
+	@media (max-width: 80rem) {
+		.name {
+			display: none;
+		}
+	}
+</style>

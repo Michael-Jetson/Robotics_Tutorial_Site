@@ -1,5 +1,6 @@
-# 编译网站并把成品推到 site-dist 分支；Vercel 只部署 site-dist（不在 Vercel 上编译）。
-# 触发：本仓库 main 有推送、手动运行、Robotics_Tutorial 发来 content-updated、每天定时检查一次书有没有更新。
+# 编译网站并把成品推到 site-dist 分支；Vercel 只部署 site-dist（不在 Vercel 上编译），推送后 Vercel 自动发布。
+# 触发：本仓库 main 有推送、手动运行、Robotics_Tutorial 发来 content-updated、每 30 分钟查一次书有没有新提交。
+# 定时触发时，书和网站都没变就在第一步结束（只查两个提交号，不下载书）。
 name: 编译并发布
 
 on:
@@ -9,7 +10,7 @@ on:
   repository_dispatch:
     types: [content-updated]
   schedule:
-    - cron: '0 20 * * *' # 每天东八区 04:00
+    - cron: '7,37 * * * *' # 每 30 分钟（避开整点高峰）
 
 permissions:
   contents: write
@@ -24,23 +25,24 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: 取书的最新版
-        run: git clone --depth 1 https://github.com/Michael-Jetson/Robotics_Tutorial.git .source/Robotics_Tutorial
-
-      - name: 书和网站都没变就跳过（定时触发时）
+      - name: 书和网站有没有变（定时触发时没变就跳过）
         id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          content=$(git -C .source/Robotics_Tutorial rev-parse --short HEAD)
-          site=$(git rev-parse --short HEAD)
+          content=$(git ls-remote https://github.com/Michael-Jetson/Robotics_Tutorial.git HEAD | cut -c1-7)
+          site=$(git rev-parse --short=7 HEAD)
           echo "content=$content" >> "$GITHUB_OUTPUT"
           echo "site=$site" >> "$GITHUB_OUTPUT"
-          last=$(git ls-remote origin refs/heads/site-dist | cut -f1)
-          if [ "${{ github.event_name }}" = "schedule" ] && [ -n "$last" ]; then
-            git fetch -q --depth 1 origin site-dist
-            if git log -1 --format=%s FETCH_HEAD | grep -q "网站 $site，书 $content"; then
-              echo "skip=true" >> "$GITHUB_OUTPUT"
-            fi
+          last=$(gh api "repos/${{ github.repository }}/commits/site-dist" --jq .commit.message 2>/dev/null || true)
+          echo "上次发布：${last:-（还没有）}；现在：网站 $site，书 $content"
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$last" = "网站 $site，书 $content" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: 取书的最新版
+        if: steps.check.outputs.skip != 'true'
+        run: git clone --depth 1 https://github.com/Michael-Jetson/Robotics_Tutorial.git .source/Robotics_Tutorial
 
       - uses: actions/setup-node@v5
         if: steps.check.outputs.skip != 'true'
@@ -55,6 +57,8 @@ jobs:
       - name: 编译
         if: steps.check.outputs.skip != 'true'
         run: bash scripts/build_site.sh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # 页头仓库卡片在编译时取 star 与 fork 数
 
       - name: 推到 site-dist 分支
         if: steps.check.outputs.skip != 'true'

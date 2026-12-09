@@ -17,7 +17,7 @@
 
 全书编译时内存峰值约 7–8 GB、成品约 400 MB，超过 Vercel 免费版编译机（8 GB）与命令行上传（100 MB）的上限，所以：
 
-1. GitHub Actions（`.github/workflows/deploy.yml`）在 main 有推送、手动运行、每天定时或收到 `content-updated` 时，取书的最新版并编译；
+1. GitHub Actions（`.github/workflows/deploy.yml`）在 main 有推送、手动运行、收到 `content-updated`，或每 30 分钟查到书有新提交时，取书的最新版并编译；
 2. 成品推到 `site-dist` 分支（每次覆盖，只留最新一份）；
 3. Vercel 只部署 `site-dist`，作为现成的静态网站，不再编译（main 上的 `vercel.json` 关掉了 main 的自动部署）。
 
