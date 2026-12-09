@@ -1,0 +1,68 @@
+# 编译网站并把成品推到 site-dist 分支；Vercel 只部署 site-dist（不在 Vercel 上编译）。
+# 触发：本仓库 main 有推送、手动运行、Robotics_Tutorial 发来 content-updated、每天定时检查一次书有没有更新。
+name: 编译并发布
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  repository_dispatch:
+    types: [content-updated]
+  schedule:
+    - cron: '0 20 * * *' # 每天东八区 04:00
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 取书的最新版
+        run: git clone --depth 1 https://github.com/Michael-Jetson/Robotics_Tutorial.git .source/Robotics_Tutorial
+
+      - name: 书和网站都没变就跳过（定时触发时）
+        id: check
+        run: |
+          content=$(git -C .source/Robotics_Tutorial rev-parse --short HEAD)
+          site=$(git rev-parse --short HEAD)
+          echo "content=$content" >> "$GITHUB_OUTPUT"
+          echo "site=$site" >> "$GITHUB_OUTPUT"
+          last=$(git ls-remote origin refs/heads/site-dist | cut -f1)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ -n "$last" ]; then
+            git fetch -q --depth 1 origin site-dist
+            if git log -1 --format=%s FETCH_HEAD | grep -q "网站 $site，书 $content"; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.skip != 'true'
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: 安装
+        if: steps.check.outputs.skip != 'true'
+        run: npm ci
+
+      - name: 编译
+        if: steps.check.outputs.skip != 'true'
+        run: bash scripts/build_site.sh
+
+      - name: 推到 site-dist 分支
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          cp deploy/vercel.json dist/vercel.json
+          cd dist
+          git init -q -b site-dist
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="github-actions[bot]@users.noreply.github.com" \
+            commit -qm "网站 ${{ steps.check.outputs.site }}，书 ${{ steps.check.outputs.content }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" site-dist

@@ -1,0 +1,18 @@
+---
+// 页头右侧：阅读设置 + Starlight 原来的深浅色切换
+import Default from '@astrojs/starlight/components/ThemeSelect.astro';
+import ReadingSettings from './ReadingSettings.astro';
+---
+
+<div class="rt-header-tools">
+	<ReadingSettings />
+	<Default />
+</div>
+
+<style>
+	.rt-header-tools {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+	}
+</style>

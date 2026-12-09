@@ -1,0 +1,447 @@
+/* 《机器人学笔记》网站样式
+ * 配色取自坐标轴惯例：x 红、y 绿、z 蓝。z 蓝作主色（链接、当前项），红绿只用在提示框与主图上。
+ * 正文用宋体（教材阅读），标题与界面用黑体，公式用 KaTeX 自带字体。
+ */
+
+/* 深色（Starlight 默认把 :root 当深色） */
+:root {
+	--rt-x: #e5786e;
+	--rt-y: #6dba87;
+	--rt-z: #7fa6e8;
+	--rt-amber: #d9a441;
+
+	--sl-color-accent-low: #18263f;
+	--sl-color-accent: #5b86d6;
+	--sl-color-accent-high: #c4d5f5;
+	--sl-color-white: #f1f3f7;
+	--sl-color-gray-1: #e3e7ee;
+	--sl-color-gray-2: #c3cad5;
+	--sl-color-gray-3: #8d97a6;
+	--sl-color-gray-4: #5b6575;
+	--sl-color-gray-5: #343c49;
+	--sl-color-gray-6: #1e242e;
+	--sl-color-black: #12161d;
+
+	--sl-font: 'Noto Sans SC', 'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+	--rt-font-body: 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'Songti SC', serif;
+	--sl-content-width: 46rem;
+}
+
+/* 浅色 */
+:root[data-theme='light'] {
+	--rt-x: #c8453b;
+	--rt-y: #3e8e5a;
+	--rt-z: #2f5faf;
+	--rt-amber: #a56a12;
+
+	--sl-color-accent-low: #dce6f7;
+	--sl-color-accent: #2f5faf;
+	--sl-color-accent-high: #1c3a6e;
+	--sl-color-white: #141b24;
+	--sl-color-gray-1: #1b2430;
+	--sl-color-gray-2: #36404e;
+	--sl-color-gray-3: #5c6676;
+	--sl-color-gray-4: #8a94a3;
+	--sl-color-gray-5: #c9cfd8;
+	--sl-color-gray-6: #e9ecf1;
+	--sl-color-gray-7: #f3f5f8;
+	--sl-color-black: #fbfcfd;
+}
+
+/* ---------- 正文排版 ---------- */
+.sl-markdown-content {
+	font-family: var(--rt-font-body);
+	font-size: 1.0625rem;
+	line-height: 1.9;
+}
+.sl-markdown-content p,
+.sl-markdown-content li {
+	text-align: justify;
+	text-justify: inter-ideograph;
+}
+.sl-markdown-content :is(h2, h3, h4, h5) {
+	font-family: var(--sl-font);
+	font-weight: 700;
+	letter-spacing: 0.01em;
+	line-height: 1.4;
+}
+.sl-markdown-content h2 {
+	margin-top: 2.6em;
+	padding-bottom: 0.35em;
+	border-bottom: 1px solid var(--sl-color-gray-5);
+}
+.sl-markdown-content strong {
+	font-weight: 700;
+	color: var(--sl-color-white);
+}
+.content-panel h1#_top {
+	font-family: var(--sl-font);
+	font-weight: 700;
+	letter-spacing: 0.02em;
+}
+
+/* 表格：数字与公式多，收紧行距 */
+.sl-markdown-content table {
+	font-family: var(--sl-font);
+	font-size: 0.9rem;
+	line-height: 1.6;
+}
+.sl-markdown-content td,
+.sl-markdown-content th {
+	text-align: left;
+}
+
+/* 图：SVG 插图在深色下垫一层浅底，保证线条可见 */
+.sl-markdown-content img[src$='.svg'] {
+	display: block;
+	margin-inline: auto;
+	max-width: min(100%, 40rem);
+	padding: 0.75rem;
+	border-radius: 0.375rem;
+	background: #fff;
+}
+.sl-markdown-content p:has(> img) + p > em:only-child,
+.sl-markdown-content p > em:only-child {
+	display: block;
+	text-align: center;
+	font-style: normal;
+	color: var(--sl-color-gray-3);
+	font-size: 0.92em;
+}
+
+/* ---------- 公式 ---------- */
+.sl-markdown-content .katex {
+	font-size: 1.06em;
+}
+.sl-markdown-content .katex-display {
+	overflow-x: auto;
+	overflow-y: hidden;
+	padding: 0.35em 0;
+	margin: 1em 0;
+}
+
+/* ---------- 提示框：定义/洞见 绿，注/推导 蓝，定理/练习 琥珀，陷阱 红 ---------- */
+.starlight-aside {
+	font-family: var(--rt-font-body);
+	border-inline-start-width: 3px;
+	border-radius: 0 0.375rem 0.375rem 0;
+}
+.starlight-aside__title {
+	font-family: var(--sl-font);
+	font-weight: 700;
+	font-size: 0.95rem;
+}
+.starlight-aside--tip {
+	--sl-color-asides-text-accent: var(--rt-y);
+	--sl-color-asides-border: var(--rt-y);
+	background-color: color-mix(in srgb, var(--rt-y) 9%, transparent);
+}
+.starlight-aside--note {
+	--sl-color-asides-text-accent: var(--rt-z);
+	--sl-color-asides-border: var(--rt-z);
+	background-color: color-mix(in srgb, var(--rt-z) 8%, transparent);
+}
+.starlight-aside--caution {
+	--sl-color-asides-text-accent: var(--rt-amber);
+	--sl-color-asides-border: var(--rt-amber);
+	background-color: color-mix(in srgb, var(--rt-amber) 9%, transparent);
+}
+.starlight-aside--danger {
+	--sl-color-asides-text-accent: var(--rt-x);
+	--sl-color-asides-border: var(--rt-x);
+	background-color: color-mix(in srgb, var(--rt-x) 9%, transparent);
+}
+
+/* 证明：默认收起，展开后以 ∎ 收尾 */
+details.proof {
+	margin: 1rem 0;
+	padding: 0.1rem 0 0.1rem 1rem;
+	border-inline-start: 2px solid var(--sl-color-gray-5);
+}
+details.proof > summary {
+	cursor: pointer;
+	font-family: var(--sl-font);
+	font-weight: 700;
+	font-size: 0.95rem;
+	color: var(--sl-color-gray-2);
+	list-style-position: outside;
+}
+details.proof > summary:hover {
+	color: var(--sl-color-accent-high);
+}
+details.proof[open]::after {
+	content: '∎';
+	display: block;
+	text-align: right;
+	color: var(--sl-color-gray-3);
+}
+
+/* ---------- 首页 ---------- */
+.hero {
+	padding-block: clamp(2rem, 6vw, 4.5rem) 1rem;
+}
+.hero h1 {
+	font-family: var(--sl-font);
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	font-size: clamp(2.4rem, 6vw, 3.6rem);
+}
+.hero .tagline {
+	font-family: var(--rt-font-body);
+	line-height: 1.8;
+	max-width: 30em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	* {
+		scroll-behavior: auto !important;
+	}
+}
+
+/* ---------- 阅读设置：版心宽度、字号、正文字体（由 <html data-rt-*> 控制） ---------- */
+:root[data-rt-width='narrow'] {
+	--sl-content-width: 38rem;
+}
+:root[data-rt-width='wide'] {
+	--sl-content-width: 58rem;
+}
+:root[data-rt-width='full'] {
+	--sl-content-width: 96rem;
+}
+/* 全宽：收起右侧本页目录，正文占满中间 */
+@media (min-width: 72rem) {
+	:root[data-rt-width='full'] .right-sidebar-container {
+		display: none;
+	}
+	:root[data-rt-width='full'] .main-pane {
+		width: 100%;
+	}
+}
+:root[data-rt-size='small'] .sl-markdown-content {
+	font-size: 0.98rem;
+}
+:root[data-rt-size='large'] .sl-markdown-content {
+	font-size: 1.2rem;
+}
+:root[data-rt-font='sans'] {
+	--rt-font-body: var(--sl-font);
+}
+
+/* ---------- 阅读进度条、回到顶部 ---------- */
+.rt-progress {
+	position: fixed;
+	inset: 0 0 auto 0;
+	height: 3px;
+	z-index: 200;
+	background: var(--rt-z);
+	transform: scaleX(0);
+	transform-origin: left;
+	pointer-events: none;
+}
+.rt-to-top {
+	position: fixed;
+	inset-inline-end: 1.25rem;
+	bottom: 1.25rem;
+	z-index: 150;
+	padding: 0.45rem 0.8rem;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 999px;
+	background: var(--sl-color-black);
+	color: var(--sl-color-gray-2);
+	font: inherit;
+	font-size: var(--sl-text-sm);
+	cursor: pointer;
+	box-shadow: 0 6px 18px -8px rgb(0 0 0 / 0.35);
+}
+.rt-to-top:hover {
+	color: var(--sl-color-accent-high);
+	border-color: var(--sl-color-accent);
+}
+.rt-to-top[hidden] {
+	display: none;
+}
+
+/* ---------- 引用悬停预览 ---------- */
+.rt-preview {
+	position: fixed;
+	z-index: 180;
+	width: min(38rem, calc(100vw - 1rem));
+	max-height: min(26rem, 60vh);
+	overflow: auto;
+	padding: 0.9rem 1.1rem;
+	border: 1px solid var(--sl-color-gray-5);
+	border-inline-start: 3px solid var(--rt-z);
+	border-radius: 0.375rem;
+	background: var(--sl-color-black);
+	box-shadow: 0 16px 40px -16px rgb(0 0 0 / 0.45);
+	font-size: 0.95rem;
+}
+.rt-preview[hidden] {
+	display: none;
+}
+.rt-preview > :first-child {
+	margin-top: 0;
+}
+.rt-preview h2 {
+	border: 0;
+	margin-top: 0;
+	font-size: 1.1rem;
+}
+
+/* ---------- 插图：可点开放大 ---------- */
+.sl-markdown-content img {
+	cursor: zoom-in;
+}
+.rt-zoom {
+	position: fixed;
+	inset: 0;
+	z-index: 300;
+	display: grid;
+	place-items: center;
+	padding: 2rem;
+	background: rgb(10 14 20 / 0.82);
+	cursor: zoom-out;
+}
+.rt-zoom img {
+	max-width: 100%;
+	max-height: 100%;
+	width: auto;
+	padding: 1rem;
+	border-radius: 0.5rem;
+	background: #fff;
+}
+
+/* ---------- 左侧全书目录：整栏收起（宽屏） ---------- */
+@media (min-width: 50em) {
+	:root[data-rt-sidebar='hidden'][data-has-sidebar] {
+		--sl-content-inline-start: 0rem;
+	}
+}
+
+/* ---------- 右侧本页目录：小节折叠 ---------- */
+.right-sidebar starlight-toc nav > h2 {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+.rt-toc-all {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--sl-color-gray-3);
+	font: inherit;
+	font-size: var(--sl-text-xs);
+	font-weight: 400;
+	cursor: pointer;
+}
+.rt-toc-all:hover {
+	color: var(--sl-color-accent-high);
+}
+.rt-toc-group {
+	position: relative;
+}
+.rt-toc-group > a {
+	padding-inline-end: 1.75rem !important;
+}
+.rt-toc-toggle {
+	position: absolute;
+	inset-inline-end: 0;
+	top: 0.1rem;
+	width: 1.5rem;
+	height: 1.5rem;
+	padding: 0;
+	border: 0;
+	border-radius: 0.25rem;
+	background: none;
+	color: var(--sl-color-gray-4);
+	cursor: pointer;
+}
+.rt-toc-toggle::before {
+	content: '';
+	display: block;
+	width: 0.4rem;
+	height: 0.4rem;
+	margin: auto;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: rotate(-45deg);
+	transition: transform 0.15s;
+}
+.rt-toc-toggle[aria-expanded='true']::before {
+	transform: rotate(45deg);
+}
+.rt-toc-toggle:hover {
+	color: var(--sl-color-white);
+	background: var(--sl-color-gray-6);
+}
+@media (prefers-reduced-motion: reduce) {
+	.rt-toc-toggle::before {
+		transition: none;
+	}
+}
+.rt-preview-from {
+	margin: 0 0 0.5rem !important;
+	font-family: var(--sl-font);
+	font-size: var(--sl-text-xs);
+	color: var(--sl-color-gray-3);
+}
+
+/* 左侧目录：边缘把手与滑动（宽屏） */
+.rt-sidebar-handle {
+	display: none;
+}
+@media (min-width: 50em) {
+	:root[data-has-sidebar] .rt-sidebar-handle {
+		position: fixed;
+		top: 50%;
+		left: var(--sl-sidebar-width);
+		z-index: calc(var(--sl-z-index-menu) + 1);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 1.1rem;
+		height: 3.25rem;
+		padding: 0;
+		transform: translate(-50%, -50%);
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 999px;
+		background: var(--sl-color-bg-sidebar, var(--sl-color-black));
+		color: var(--sl-color-gray-3);
+		cursor: pointer;
+		transition: left 0.2s ease, transform 0.2s ease;
+	}
+	:root[data-has-sidebar] .rt-sidebar-handle:hover {
+		color: var(--sl-color-accent-high);
+		border-color: var(--sl-color-accent);
+	}
+	:root[data-rt-sidebar='hidden'] .rt-sidebar-handle {
+		left: 0;
+		transform: translate(0, -50%);
+		border-inline-start: 0;
+		border-radius: 0 0.5rem 0.5rem 0;
+	}
+	:root[data-rt-sidebar='hidden'] .rt-sidebar-handle svg {
+		transform: scaleX(-1);
+	}
+	/* 用滑出代替直接消失；滑完再设为不可见，键盘焦点不会落进收起的目录 */
+	.sidebar-pane {
+		transition: transform 0.2s ease, visibility 0s linear 0s;
+	}
+	:root[data-rt-sidebar='hidden'] .sidebar-pane {
+		display: block;
+		transform: translateX(-100%);
+		visibility: hidden;
+		transition: transform 0.2s ease, visibility 0s linear 0.2s;
+	}
+	.main-frame {
+		transition: padding-inline-start 0.2s ease;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.sidebar-pane,
+	.main-frame,
+	.rt-sidebar-handle {
+		transition: none !important;
+	}
+}

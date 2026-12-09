@@ -1,0 +1,38 @@
+---
+// 章标题：Starlight 原来的标题，上方加一行所属卷（链到卷导读）与本卷 PDF
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+import { byDir, PDF_BASE } from '../volumes.mjs';
+
+const id = Astro.locals.starlightRoute.id;
+const vol = byDir[id.split('/')[0]];
+const isOverview = vol && id === vol.dir;
+---
+
+{
+	vol && (
+		<p class="rt-volume-line">
+			{isOverview ? <span>{vol.no}</span> : <a href={`/${vol.dir}/`}>{vol.no}《{vol.name}》</a>}
+			{vol.pdf && <a href={`${PDF_BASE}/${vol.pdf}`}>下载本卷 PDF</a>}
+		</p>
+	)
+}
+<Default />
+
+<style>
+	.rt-volume-line {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem 1.25rem;
+		margin: 0.5rem 0 -0.5rem;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
+	}
+	.rt-volume-line a {
+		color: var(--sl-color-gray-3);
+		text-decoration: none;
+	}
+	.rt-volume-line a:hover {
+		color: var(--sl-color-accent-high);
+		text-decoration: underline;
+	}
+</style>

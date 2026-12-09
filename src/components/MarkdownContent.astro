@@ -1,0 +1,249 @@
+---
+// 正文外壳：沿用 Starlight 原来的排版，另加读书用的小功能（全部在浏览器端，不改正文）：
+//   阅读进度条、回到顶部、引用（式、表、节，本章与跨章）的悬停预览、复制公式得到 LaTeX 源码、点图放大、证明默认展开、
+//   右侧本页目录的小节可折叠（读到哪节自动展开哪节）。
+import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+---
+
+<Default><slot /></Default>
+
+<script>
+	const content = document.querySelector<HTMLElement>('.sl-markdown-content');
+
+	// ---------- 证明默认展开（阅读设置里选的） ----------
+	if (document.documentElement.dataset.rtProof === 'open') {
+		document.querySelectorAll<HTMLDetailsElement>('details.proof').forEach((p) => (p.open = true));
+	}
+
+	// ---------- 阅读进度条与回到顶部 ----------
+	const bar = document.createElement('div');
+	bar.className = 'rt-progress';
+	bar.setAttribute('aria-hidden', 'true');
+	const top = document.createElement('button');
+	top.type = 'button';
+	top.className = 'rt-to-top';
+	top.textContent = '回到顶部';
+	top.hidden = true;
+	top.addEventListener('click', () => window.scrollTo({ top: 0 }));
+	document.body.append(bar, top);
+	let ticking = false;
+	const onScroll = () => {
+		if (ticking) return;
+		ticking = true;
+		requestAnimationFrame(() => {
+			const max = document.documentElement.scrollHeight - innerHeight;
+			bar.style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`;
+			top.hidden = scrollY < innerHeight * 1.5;
+			ticking = false;
+		});
+	};
+	addEventListener('scroll', onScroll, { passive: true });
+	onScroll();
+
+	// ---------- 本页引用的悬停预览 ----------
+	// 原文的锚点写成单独一段 <a id="eq-…"></a>，后面紧跟公式、表或标题；预览就取锚点后面的一两块。
+	function previewNodes(target: HTMLElement): Element[] {
+		let start: Element | null = target;
+		const p = target.parentElement;
+		if (target.tagName === 'A' && !target.textContent?.trim() && p?.tagName === 'P' && !p.textContent?.trim()) {
+			start = p.nextElementSibling; // 锚点自成一段：从下一块开始
+		} else if (target.tagName === 'A' && p) {
+			start = p.closest('p, li, td, .sl-heading-wrapper') ?? p;
+		} else if (/^H[2-6]$/.test(target.tagName) && target.parentElement?.classList.contains('sl-heading-wrapper')) {
+			start = target.parentElement;
+		}
+		const nodes: Element[] = [];
+		let len = 0;
+		for (let el = start; el && nodes.length < 3; el = el.nextElementSibling) {
+			if (el.tagName === 'P' && !el.textContent?.trim()) continue;
+			nodes.push(el);
+			len += el.textContent?.length ?? 0;
+			if (len > 240 && !el.matches('.sl-heading-wrapper, p:has(> em:only-child)')) break;
+		}
+		return nodes;
+	}
+	const pop = document.createElement('div');
+	pop.className = 'rt-preview sl-markdown-content';
+	pop.hidden = true;
+	document.body.append(pop);
+	let showTimer = 0;
+	let hideTimer = 0;
+	const hide = () => {
+		clearTimeout(showTimer);
+		hideTimer = window.setTimeout(() => (pop.hidden = true), 160);
+	};
+	pop.addEventListener('mouseenter', () => clearTimeout(hideTimer));
+	pop.addEventListener('mouseleave', hide);
+	// 别的章：取回那一页（同一页只取一次），在里面找锚点；预览顶上注明出自哪一章
+	const pages = new Map<string, Promise<Document>>();
+	function fetchPage(path: string) {
+		if (!pages.has(path)) {
+			pages.set(
+				path,
+				fetch(path)
+					.then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
+					.then((html) => new DOMParser().parseFromString(html, 'text/html')),
+			);
+		}
+		return pages.get(path)!;
+	}
+	function place(a: HTMLAnchorElement) {
+		pop.hidden = false;
+		const r = a.getBoundingClientRect();
+		const w = Math.min(pop.offsetWidth, innerWidth - 16);
+		pop.style.left = `${Math.max(8, Math.min(r.left, innerWidth - w - 8))}px`;
+		const below = r.bottom + 8;
+		const h = pop.offsetHeight;
+		pop.style.top = `${below + h < innerHeight - 8 ? below : Math.max(8, r.top - h - 8)}px`;
+	}
+	function fill(nodes: Element[], from?: string) {
+		const items = nodes.map((n) => {
+			const c = document.importNode(n, true) as Element;
+			c.removeAttribute('id');
+			c.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
+			c.querySelectorAll('details').forEach((d) => ((d as HTMLDetailsElement).open = true));
+			return c;
+		});
+		if (from) {
+			const src = document.createElement('p');
+			src.className = 'rt-preview-from';
+			src.textContent = `出自 ${from}`;
+			items.unshift(src);
+		}
+		pop.replaceChildren(...items);
+	}
+	let current: HTMLAnchorElement | null = null;
+	content?.addEventListener('mouseover', (e) => {
+		const a = (e.target as Element).closest<HTMLAnchorElement>('a[href]');
+		if (!a || a === current || a.classList.contains('sl-anchor-link') || !matchMedia('(hover: hover)').matches) return;
+		if (a.origin !== location.origin || !a.hash) return;
+		const id = decodeURIComponent(a.hash.slice(1));
+		const samePage = a.pathname === location.pathname;
+		const target = samePage ? document.getElementById(id) : null;
+		if (samePage && !target) return;
+		current = a;
+		clearTimeout(hideTimer);
+		clearTimeout(showTimer);
+		showTimer = window.setTimeout(async () => {
+			if (target) {
+				fill(previewNodes(target));
+			} else {
+				pop.replaceChildren(Object.assign(document.createElement('p'), { className: 'rt-preview-from', textContent: '正在取回那一章…' }));
+				place(a);
+				try {
+					const doc = await fetchPage(a.pathname);
+					if (current !== a) return;
+					const t = doc.getElementById(id);
+					if (!t) return void (pop.hidden = true);
+					fill(previewNodes(t), doc.querySelector('h1#_top')?.textContent?.trim());
+				} catch {
+					return void (pop.hidden = true);
+				}
+			}
+			if (!pop.childElementCount) return void (pop.hidden = true);
+			place(a);
+		}, 220);
+		a.addEventListener(
+			'mouseleave',
+			() => {
+				current = null;
+				hide();
+			},
+			{ once: true },
+		);
+	});
+	addEventListener('scroll', () => (pop.hidden = true), { passive: true });
+
+	// ---------- 复制公式得到 LaTeX 源码 ----------
+	document.addEventListener('copy', (e) => {
+		const sel = getSelection();
+		if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return;
+		const range = sel.getRangeAt(0);
+		const anc = range.commonAncestorContainer;
+		const inside = (anc instanceof Element ? anc : anc.parentElement)?.closest<HTMLElement>('.rt-math');
+		const box = document.createElement('div');
+		if (inside) box.append(inside.cloneNode(true));
+		else box.append(range.cloneContents());
+		const maths = box.querySelectorAll<HTMLElement>('.rt-math');
+		if (!maths.length) return;
+		maths.forEach((m) => {
+			const tex = m.dataset.tex ?? '';
+			m.replaceWith(m.hasAttribute('data-display') ? `\n$$\n${tex}\n$$\n` : `$${tex}$`);
+		});
+		e.clipboardData?.setData('text/plain', box.textContent ?? '');
+		e.preventDefault();
+	});
+
+	// ---------- 点图放大 ----------
+	content?.addEventListener('click', (e) => {
+		const img = (e.target as Element).closest<HTMLImageElement>('img');
+		if (!img || img.closest('a')) return;
+		const layer = document.createElement('div');
+		layer.className = 'rt-zoom';
+		layer.setAttribute('role', 'dialog');
+		layer.setAttribute('aria-label', img.alt || '放大的插图');
+		const big = img.cloneNode() as HTMLImageElement;
+		big.removeAttribute('width');
+		big.removeAttribute('height');
+		layer.append(big);
+		const close = () => {
+			layer.remove();
+			removeEventListener('keydown', onKey);
+		};
+		const onKey = (k: KeyboardEvent) => k.key === 'Escape' && close();
+		layer.addEventListener('click', close);
+		addEventListener('keydown', onKey);
+		document.body.append(layer);
+	});
+	// ---------- 右侧本页目录：小节折叠，读到哪节展开哪节 ----------
+	document.querySelectorAll<HTMLElement>('.right-sidebar starlight-toc').forEach((toc) => {
+		const groups = [...toc.querySelectorAll<HTMLLIElement>(':scope nav > ul > li')].filter((li) =>
+			li.querySelector(':scope > ul'),
+		);
+		if (!groups.length) return;
+		const setOpen = (li: HTMLLIElement, open: boolean) => {
+			li.querySelector<HTMLElement>(':scope > ul')!.hidden = !open;
+			li.querySelector(':scope > .rt-toc-toggle')!.setAttribute('aria-expanded', String(open));
+		};
+		groups.forEach((li) => {
+			li.classList.add('rt-toc-group');
+			const btn = document.createElement('button');
+			btn.type = 'button';
+			btn.className = 'rt-toc-toggle';
+			btn.setAttribute('aria-label', `展开或收起“${li.querySelector(':scope > a')?.textContent?.trim()}”的小节`);
+			btn.addEventListener('click', () => {
+				const open = li.querySelector<HTMLElement>(':scope > ul')!.hidden;
+				setOpen(li, open);
+				li.dataset.user = open ? 'open' : 'closed';
+			});
+			li.insertBefore(btn, li.querySelector(':scope > ul'));
+			setOpen(li, false);
+		});
+		const follow = () => {
+			const cur = toc.querySelector('a[aria-current="true"]')?.closest<HTMLLIElement>('nav > ul > li');
+			groups.forEach((li) => {
+				if (li === cur && li.dataset.user !== 'closed') setOpen(li, true);
+				else if (li !== cur && li.dataset.user !== 'open') setOpen(li, false);
+			});
+		};
+		new MutationObserver(follow).observe(toc, { subtree: true, attributes: true, attributeFilter: ['aria-current'] });
+		follow();
+		// 标题旁的“全部展开 / 全部收起”
+		const head = toc.querySelector('nav > h2');
+		if (head) {
+			const all = document.createElement('button');
+			all.type = 'button';
+			all.className = 'rt-toc-all';
+			all.textContent = '全部展开';
+			all.addEventListener('click', () => {
+				const open = all.textContent === '全部展开';
+				groups.forEach((li) => {
+					setOpen(li, open);
+					li.dataset.user = open ? 'open' : 'closed';
+				});
+				all.textContent = open ? '全部收起' : '全部展开';
+			});
+			head.append(all);
+		}
+	});
+</script>

@@ -1,0 +1,43 @@
+---
+// 页脚：查看本页在 GitHub 上的原文、报告错误（预填页面标题与地址）
+import { Icon } from '@astrojs/starlight/components';
+
+const { editUrl, entry } = Astro.locals.starlightRoute;
+const title = entry.data.title;
+const issue =
+	'https://github.com/Michael-Jetson/Robotics_Tutorial/issues/new?' +
+	new URLSearchParams({ title: `[勘误] ${title}：`, body: `页面：${title}（${Astro.url.pathname}）\n\n问题：\n` });
+---
+
+<div class="rt-edit print:hidden">
+	{
+		editUrl && (
+			<a href={editUrl}>
+				<Icon name="github" size="1.1em" />
+				查看本页原文
+			</a>
+		)
+	}
+	<a href={issue}>
+		<Icon name="warning" size="1.1em" />
+		报告错误
+	</a>
+</div>
+
+<style>
+	.rt-edit {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1.25rem;
+	}
+	a {
+		display: flex;
+		gap: 0.45rem;
+		align-items: center;
+		text-decoration: none;
+		color: var(--sl-color-gray-3);
+	}
+	a:hover {
+		color: var(--sl-color-white);
+	}
+</style>

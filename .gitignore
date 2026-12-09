@@ -1,0 +1,30 @@
+# build output
+dist/
+# generated types
+.astro/
+
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+
+# environment variables
+.env
+.env.production
+
+# macOS-specific files
+.DS_Store
+node_modules/
+dist/
+.astro/
+.vercel/
+
+# 各卷正文、插图与左侧目录数据：编译时由 scripts/build_content.py 从 Robotics_Tutorial 现生成，不进仓库
+src/content/docs/*/
+src/generated/
+.source/
